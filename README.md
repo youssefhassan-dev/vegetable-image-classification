@@ -4,19 +4,17 @@ A Keras CNN that classifies a photo into one of 15 vegetables, with a Streamlit 
 
 ## What it does
 
-`notebook.ipynb` downloads the Kaggle Vegetable Image Dataset, counts and plots the class distribution, builds the image generators, defines and trains a small CNN, evaluates it, plots the accuracy and loss curves, and saves the trained model to `weights/vegetable_cnn.keras`.
+`notebook.ipynb` downloads the Kaggle Vegetable Image Dataset, counts and plots the class distribution across the three splits, builds the image generators, defines and trains a small CNN, evaluates it, plots the accuracy and loss curves, and saves the trained model to `weights/vegetable_cnn.keras`.
 
-`app.py` loads that file and gives you a single-image demo: upload a jpg, png or webp, and it shows the predicted class, the confidence, the full probability table for all 15 classes and a bar chart of the top 5. There is also a button to download the uploaded image back as PNG.
+`app.py` loads that file and gives you a single-image demo: upload a jpg, png or webp and it shows the predicted class, the confidence, the full probability table for all 15 classes, and a bar chart of the top 5. There is also a button that gives the uploaded image back as PNG.
 
-The app reads the input size from the loaded model, resizes the image to it, and divides by 255, the same rescale the notebook trained with. If `weights/vegetable_cnn.keras` is missing it stops with an error telling you to run the notebook first.
+The app reads the input size from the loaded model, resizes the image to it, and divides by 255, the same rescale the notebook trained with. If `weights/vegetable_cnn.keras` is missing, it stops with an error telling you to run the notebook first.
+
+The trained model is committed, so you can run the app without training anything. Training is only needed to reproduce the numbers or change the model.
 
 ## Dataset
 
-[Vegetable Image Dataset](https://www.kaggle.com/datasets/misrakahmed/vegetable-image-dataset) by M Israk Ahmed (`misrakahmed/vegetable-image-dataset`), CC BY-SA 4.0. 21,000 images, 1,400 per class, 224x224 JPG, photographed by the dataset authors at a vegetable farm and market.
-
-15 classes, in the alphabetical order the generators assign them:
-
-`Bean`, `Bitter_Gourd`, `Bottle_Gourd`, `Brinjal`, `Broccoli`, `Cabbage`, `Capsicum`, `Carrot`, `Cauliflower`, `Cucumber`, `Papaya`, `Potato`, `Pumpkin`, `Radish`, `Tomato`
+[Vegetable Image Dataset](https://www.kaggle.com/datasets/misrakahmed/vegetable-image-dataset) by M Israk Ahmed, slug `misrakahmed/vegetable-image-dataset`, licensed CC BY-SA 4.0. 21,000 JPG images at 224x224, 1,400 per class, photographed by the dataset authors at a vegetable farm and market.
 
 | Split      | Images per class | Images  |
 | ---------- | ---------------- | ------- |
@@ -24,144 +22,204 @@ The app reads the input size from the loaded model, resizes the image to it, and
 | Validation | 200              | 3,000   |
 | Test       | 200              | 3,000   |
 
+15 classes, in the alphabetical order the Keras generators assign them:
+
+`Bean`, `Bitter_Gourd`, `Bottle_Gourd`, `Brinjal`, `Broccoli`, `Cabbage`, `Capsicum`, `Carrot`, `Cauliflower`, `Cucumber`, `Papaya`, `Potato`, `Pumpkin`, `Radish`, `Tomato`
+
 The dataset is perfectly balanced: every class has the same count in every split, so no class weighting is needed.
 
-The dataset is not committed to this repository. It is about 545 MB of JPGs, which does not belong in git, and `dataset/` is in `.gitignore`. Download it from the Kaggle link above, or let the notebook do it: it calls `kagglehub.dataset_download("misrakahmed/vegetable-image-dataset")`, then copies the `Vegetable Images` folder into `dataset/`. The paths are hardcoded to `dataset/vegetables/{train,test,validation}`, so if your copy lands somewhere else, edit those three lines.
+It is not committed to this repository. It is about 545 MB of JPGs, which does not belong in git, and `dataset/` is in `.gitignore`. Two ways to get it:
+
+- Download it from the Kaggle link above and put the train, test and validation folders under `dataset/vegetables/`.
+- Or let the notebook do it: it calls `kagglehub.dataset_download("misrakahmed/vegetable-image-dataset")` and copies the downloaded `Vegetable Images` folder into `dataset/`. You need a Kaggle account for kagglehub.
+
+The notebook reads `dataset/vegetables/{train,test,validation}` with those paths hardcoded, so if your copy lands somewhere else, edit those three lines.
 
 ## Model
 
-A plain CNN, no transfer learning, built with `Sequential`:
+A plain CNN built with `Sequential`. No transfer learning, no pretrained weights:
 
-| Layer            | Output shape          | Params     |
-| ---------------- | --------------------- | ---------- |
-| Conv2D 32, 3x3    | (None, 222, 222, 32)  | 896        |
-| MaxPooling2D 2x2 | (None, 111, 111, 32)  | 0          |
-| Conv2D 64, 3x3    | (None, 109, 109, 64)  | 18,496     |
-| MaxPooling2D 2x2 | (None, 54, 54, 64)    | 0          |
-| Conv2D 128, 3x3   | (None, 52, 52, 128)   | 73,856     |
-| MaxPooling2D 2x2 | (None, 26, 26, 128)   | 0          |
-| Flatten          | (None, 86,528)        | 0          |
-| Dense 512, ReLU  | (None, 512)           | 44,302,848 |
-| Dropout 0.5      | (None, 512)           | 0          |
-| Dense 15, softmax| (None, 15)            | 7,695      |
+| Layer                    | Output shape        | Params |
+| ------------------------ | ------------------- | ------ |
+| Conv2D 32, 3x3, same     | (None, 224, 224, 32) | 896    |
+| MaxPooling2D 2x2         | (None, 112, 112, 32) | 0      |
+| Conv2D 64, 3x3, same     | (None, 112, 112, 64) | 18,496 |
+| MaxPooling2D 2x2         | (None, 56, 56, 64)   | 0      |
+| Conv2D 128, 3x3, same    | (None, 56, 56, 128)  | 73,856 |
+| MaxPooling2D 2x2         | (None, 28, 28, 128)  | 0      |
+| GlobalAveragePooling2D   | (None, 128)          | 0      |
+| Dense 512, ReLU          | (None, 512)          | 66,048 |
+| Dropout 0.5              | (None, 512)          | 0      |
+| Dense 15, softmax        | (None, 15)           | 7,695  |
 
-Total: 44,403,791 parameters, 169 MB as float32. All of them are trainable. 44.3M of the 44.4M sit in the single dense layer after `Flatten`, which is the obvious thing to fix (see Next steps).
+Input 224x224x3. 166,991 parameters in total, 652 KB as float32, all trainable.
 
-Training setup:
+`GlobalAveragePooling2D` averages each of the 128 feature maps down to one number, so the head sees 128 values instead of a flattened 28x28x128 tensor. That is what keeps the whole model at 167k parameters: a `Flatten` at that point would feed 100,352 values into the dense layer and put tens of millions of weights in a single layer. The committed model file is 2.0 MB on disk, about three times the weight size, because `.keras` stores the optimizer state next to the weights and Adam keeps two moment arrays.
 
-- Input 224x224x3, rescaled by 1/255.
-- Augmentation on the training generator only: rotation 20 degrees, width and height shift 0.2, shear 0.2, zoom 0.2, horizontal flip. The validation generator only rescales.
-- `adam`, `categorical_crossentropy`, metric `accuracy`, batch size 32.
+## Training setup
+
+- Optimizer `adam`, loss `categorical_crossentropy`, metric `accuracy`, batch size 32.
 - 15 epochs with `EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True)`.
-- Trained on one GPU (RTX 2070 SUPER), about 60 seconds per epoch, 375 steps per epoch.
+- Augmentation on the training generator only: rescale 1/255, rotation 20 degrees, width and height shift 0.2, shear 0.2, zoom 0.2, horizontal flip. The validation generator only rescales.
+- Trained on one GPU, an NVIDIA RTX 2070 SUPER, at 60 to 75 seconds per epoch over 375 steps.
 
-## Results
+Early stopping never fired: validation loss improved often enough that it never went five epochs without a gain, so all 15 epochs ran. Validation loss was lowest at the last epoch (0.2110), so `restore_best_weights` returned the epoch-15 weights, which is what got saved and evaluated.
 
-The notebook was executed and the outputs are committed, so these numbers are the ones it printed.
+Worth knowing: validation accuracy peaked at epoch 14 (0.9500), one epoch before validation loss did. The callback watches loss, so the committed model is the epoch-15 one at 0.9383 accuracy, not the 0.9500 the curve shows.
 
-All 15 epochs ran. Early stopping never triggered, but `restore_best_weights` did its job: the best validation loss was epoch 14, not epoch 15, and that is the model that got saved and evaluated.
+## Evaluation
+
+The notebook was executed and its outputs are committed, so everything in this section is what it actually printed.
+
+### Training and validation results
 
 | Epoch | Train acc | Train loss | Val acc | Val loss |
 | ----- | --------- | ---------- | ------- | -------- |
-| 1     | 0.4220    | 1.7684     | 0.6467  | 1.0708   |
-| 2     | 0.6598    | 1.0144     | 0.8050  | 0.6170   |
-| 3     | 0.7423    | 0.7781     | 0.7817  | 0.6981   |
-| 4     | 0.7950    | 0.6282     | 0.8167  | 0.5798   |
-| 5     | 0.8279    | 0.5436     | 0.8633  | 0.4442   |
-| 6     | 0.8447    | 0.4897     | 0.9133  | 0.2856   |
-| 7     | 0.8623    | 0.4382     | 0.9267  | 0.2463   |
-| 8     | 0.8796    | 0.3965     | 0.8933  | 0.3307   |
-| 9     | 0.8888    | 0.3655     | 0.9200  | 0.2922   |
-| 10    | 0.8929    | 0.3382     | 0.9450  | 0.1902   |
-| 11    | 0.9032    | 0.3154     | 0.9300  | 0.2169   |
-| 12    | 0.9032    | 0.3136     | 0.9450  | 0.1749   |
-| 13    | 0.9088    | 0.2984     | 0.9250  | 0.2192   |
-| 14    | 0.9100    | 0.2882     | 0.9633  | 0.1282   |
-| 15    | 0.9219    | 0.2549     | 0.9500  | 0.1617   |
+| 1     | 0.3108    | 1.9957     | 0.3733  | 1.8517   |
+| 2     | 0.5506    | 1.3241     | 0.6383  | 1.0489   |
+| 3     | 0.6639    | 1.0056     | 0.7667  | 0.7603   |
+| 4     | 0.7277    | 0.8211     | 0.8017  | 0.6932   |
+| 5     | 0.7622    | 0.7159     | 0.8117  | 0.5524   |
+| 6     | 0.8001    | 0.6187     | 0.8250  | 0.5653   |
+| 7     | 0.8259    | 0.5503     | 0.8617  | 0.4318   |
+| 8     | 0.8403    | 0.4981     | 0.9000  | 0.3391   |
+| 9     | 0.8541    | 0.4452     | 0.9200  | 0.3006   |
+| 10    | 0.8664    | 0.4260     | 0.9167  | 0.2822   |
+| 11    | 0.8838    | 0.3647     | 0.9300  | 0.2329   |
+| 12    | 0.8900    | 0.3473     | 0.9100  | 0.2974   |
+| 13    | 0.8994    | 0.3193     | 0.9367  | 0.2146   |
+| 14    | 0.9079    | 0.2986     | 0.9500  | 0.2208   |
+| 15    | 0.9168    | 0.2764     | 0.9383  | 0.2110   |
 
-Final `model.evaluate`, after the epoch-14 weights were restored:
+Final `model.evaluate`, run on the epoch-15 weights:
 
 ```
-Training Accuracy: 0.9607
-validation Accuracy: 0.9633
-Training loss: 0.1301
-validation loss: 0.1282
+Training Accuracy:   0.9305
+validation Accuracy: 0.9383
+Training loss:       0.2212
+validation loss:     0.2110
 ```
 
-Headline number: **96.3% validation accuracy** on 600 images.
+**93.83% validation accuracy on 600 validation images.** That is the headline number this project has.
 
-### Read these numbers with care
+One note on the training figure: 0.9305 (93.05%) was measured by evaluating `train_data`, which comes from the augmented generator, so those batches were freshly transformed rather than the original files. That is why it reads higher than the 0.9168 in the last epoch column. It is accuracy on augmented training data, not a plain pass over the training set.
 
-- **This is validation accuracy, not test accuracy.** The 3,000-image test set is counted in the EDA and then never used. No number here has been measured on it.
-- **The training accuracy above is not a plain pass over the training images.** It was measured by evaluating `train_data`, which comes from the augmented generator, so every batch was a fresh randomly transformed copy. That is why it reads 0.9607 while the last epoch column reads 0.9219.
-- **It is one run, one split, no cross-validation.** Nothing here shows how much the number moves between runs.
-- **600 validation images is small.** One image is 0.17%, so the swings between epochs 10 and 14 (0.9450 to 0.9633) are a handful of images and mean little.
-- **There is no confusion matrix and no per-class precision, recall or F1.** The notebook stops at overall accuracy, so which vegetables get confused with which is not measured. Given the classes in this dataset (Bitter_Gourd / Bottle_Gourd, Cauliflower / Cabbage, Pumpkin / Papaya) that is the metric worth having.
-- **Only part of the data was used.** The generators were given `validation_split=0.2` on folders that were already split, so training ran on 12,000 of the 15,000 training images (the printout says `Found 12000 images`) and validation on 600 of the 3,000 validation images (`Found 600 images`). 3,000 training images and 2,400 validation images were never seen, and the test folder was not touched.
+### What is missing: no test evaluation
+
+The committed notebook never evaluates the test split. The 3,000 test images are counted in the EDA table and then not used again; there is no `flow_from_directory` call on `test_path`, no `model.evaluate` on it, and no predictions.
+
+So this repository has no held-out test accuracy. It also has no per-class precision, recall or F1, and no confusion matrix, because the notebook stops at overall accuracy. Which vegetables get confused with which is not measured here; the pairs worth watching are Bitter_Gourd / Bottle_Gourd, Cabbage / Cauliflower and Papaya / Pumpkin.
+
+The 93.83% is a validation number on 600 images, where one image is 0.17%. Treat it as a training-time check, not a result.
+
+### How to evaluate on the test split
+
+This is not in the notebook yet. Add it after the model is trained, or after loading the committed weights, and it produces the numbers the section above is missing:
+
+```python
+from sklearn.metrics import classification_report, confusion_matrix
+
+test_datagen = ImageDataGenerator(rescale=1./255)
+
+test_data = test_datagen.flow_from_directory(
+    test_path,
+    target_size=(224, 224),
+    batch_size=32,
+    class_mode='categorical',
+    shuffle=False,          # required: keeps file order aligned with test_data.classes
+)
+
+test_loss, test_accuracy = model.evaluate(test_data)
+print("test accuracy:", test_accuracy)
+print("test loss:", test_loss)
+
+y_pred = model.predict(test_data, verbose=0).argmax(axis=1)
+y_true = test_data.classes      # same order as the files, because shuffle=False
+
+print(classification_report(
+    y_true, y_pred,
+    target_names=list(test_data.class_indices.keys()),
+))
+print(confusion_matrix(y_true, y_pred))
+```
+
+`shuffle=False` is the part that matters. With shuffling on, `y_true` no longer lines up with the predictions and the report is garbage that still looks plausible. `class_indices` is alphabetical, which is the same order as `CLASS_NAMES` in `app.py`.
+
+`scikit-learn` is already in `requirements.txt`, so this snippet has what it needs, but nothing in the notebook imports it yet.
+
+## Limitations
+
+- **Only part of the data was used.** The generators were given `validation_split=0.2` on folders that the dataset had already split, so training ran on 12,000 of the 15,000 training images and validation on 600 of the 3,000 validation images. The two printouts in the notebook, `Found 12000 images` and `Found 600 images`, are the only sign of it. 3,000 training images and 2,400 validation images were never seen, and the test split was never touched. That is 5,400 labelled images out of 21,000 unused, on top of the 3,000 test images.
+- **The headline metric is validation, not test.** 93.83% comes from 600 images the model was checked against epoch by epoch. There is no independent number.
+- **The accuracy shown by the curves is not the accuracy of the saved model.** Validation accuracy reached 0.9500 at epoch 14, but the callback restores the lowest validation loss, which was epoch 15 at 0.9383. Both numbers are real; the committed weights are the second one.
+- **One run, one split, no cross-validation.** Nothing here shows how far the number moves between runs or seeds.
+- **Single vegetables on clean backgrounds.** The dataset images are one vegetable per frame. The app has not been tried on a real kitchen counter photo, on several vegetables in one frame, or in poor light.
+- **Preprocessing is duplicated.** The notebook rescales inside the generator and `app.py` rescales inside `preprocess_image`. They agree today, but nothing enforces it.
+- **`requirements.txt` is written for the app, not the notebook.** It pins `tensorflow-cpu`, which is right for a free Streamlit deploy, and it leaves out `kagglehub` and `matplotlib`, which the notebook imports. Training on a GPU needs the GPU build of TensorFlow.
 
 ## Project structure
 
 ```
 vegetable-image-classification/
-├── notebook.ipynb      # download, EDA, generators, model, training, evaluation, export
-├── app.py              # Streamlit single-image demo
-├── packages.txt        # apt packages for Streamlit Community Cloud (libgl1, libglib2.0-0)
-├── requirements.txt    # empty at the moment, see How to run
-├── .gitignore          # dataset/, weights/, .venv/, __pycache__, *.pyc, .ipynb_checkpoints/
+├── notebook.ipynb              # download, EDA, generators, model, training, evaluation, export
+├── app.py                      # Streamlit single-image demo
+├── weights/
+│   └── vegetable_cnn.keras     # trained model, 2.0 MB, committed so the app runs as-is
+├── requirements.txt            # streamlit, tensorflow-cpu, numpy, pandas, Pillow, scikit-learn
+├── packages.txt                # apt packages for Streamlit Community Cloud: libgl1, libglib2.0-0
+├── .gitignore                  # dataset/, .venv/, __pycache__/, *.pyc, .ipynb_checkpoints/
 └── README.md
 ```
 
-Not in the repository, on purpose, both gitignored:
+Not in the repository:
 
 ```
-dataset/                     # 21,000 images, ~545 MB, from Kaggle
-weights/vegetable_cnn.keras  # the trained model, written by the notebook
+dataset/                        # 21,000 images, ~545 MB, from Kaggle
 ```
 
 ## How to run
 
-Install the dependencies. `requirements.txt` is empty in this repository right now, so `pip install -r requirements.txt` installs nothing. These are the packages the notebook and the app import:
+1. Install the dependencies. `requirements.txt` covers the app and the evaluation snippet:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install tensorflow kagglehub pandas numpy matplotlib pillow streamlit
+pip install -r requirements.txt
 ```
 
-Download the dataset and train the model. Open `notebook.ipynb` in Jupyter from the repository root and run all cells. It pulls the dataset through `kagglehub` (you need a Kaggle account), copies it into `dataset/`, trains for up to 15 epochs, and writes `weights/vegetable_cnn.keras` at the end. Nothing after that step works until the file exists.
+For the notebook, add the two packages it imports that are not in that file:
 
-Then the app:
+```bash
+pip install kagglehub matplotlib
+```
+
+2. Get the dataset, either from the Kaggle link above into `dataset/vegetables/`, or by letting the notebook download it with kagglehub.
+
+3. Run the app from the repository root, because `app.py` looks for the model at `weights/vegetable_cnn.keras` relative to its own file:
 
 ```bash
 streamlit run app.py
 ```
 
-Run it from the repository root, because `app.py` looks for the model at `weights/vegetable_cnn.keras` relative to its own file.
+The committed model means this works immediately. To retrain, open `notebook.ipynb` in Jupyter from the repository root and run all cells; it trains for up to 15 epochs and overwrites `weights/vegetable_cnn.keras`.
 
 `packages.txt` lists two apt packages, `libgl1` and `libglib2.0-0`, so the same repository deploys on Streamlit Community Cloud, which installs those before the Python requirements.
 
 ## What I learned
 
-- **A generator keeps augmenting after training.** `train_datagen` has the rotations and flips, and `model.evaluate(train_data)` draws from that same generator, so the reported training accuracy is measured on freshly augmented batches rather than the images themselves. Accuracy on augmented data is a legitimate number, but it is not the same quantity as the per-epoch training column, and the 0.9607 vs 0.9219 gap is that difference, not an improvement.
-- **`validation_split` on an already split dataset silently throws data away.** The dataset ships with train, validation and test folders. Passing `validation_split=0.2` on top of that left 12,000 training images and 600 validation images in use, and nothing in the output says "you are using 80% of your data" loudly enough to notice. The two printouts, `Found 12000` and `Found 600`, are the only clue.
-- **`restore_best_weights` matters even when early stopping does not fire.** Validation loss bottomed out at epoch 14 and rose at epoch 15. Without the callback the saved model would have been the worse one, and the accuracy would have been 95.0% instead of 96.3%.
-- **Almost all the parameters are in one layer.** 44.3M of 44.4M are in the dense layer after `Flatten`. The three convolution stacks together are under 100k. That is the wrong place for the capacity, and it is why the model file is 169 MB for a 15-class problem.
-- **Class order is a hidden contract.** `flow_from_directory` assigns indices alphabetically, and `app.py` hardcodes the 15 names in that same order. If the folder names or the list ever disagree, the app keeps working and returns confidently wrong labels, with no error. It is written down in a comment in `app.py` for that reason.
-- **Preprocessing lives in two places here.** The notebook rescales inside the generator; the app rescales inside `preprocess_image`. They agree today, but nothing enforces it, unlike the shared `service/preprocessing.py` in my spam project.
-
-## Known limitations
-
-- The test split is unused, so the 96.3% is a validation number on 600 images, not a held-out result.
-- No confusion matrix or per-class metrics, so the failure mode is unmeasured.
-- Single-vegetable photos on clean backgrounds only. It has not been tried on a real kitchen counter photo, on several vegetables in one frame, or in bad light.
-- 169 MB of float32 weights, so it is a desktop or server model, not a phone model.
+- **Where the parameters were hiding.** `GlobalAveragePooling2D` instead of `Flatten` is the whole difference between a model that could not be committed and one that is 2.0 MB with 167k parameters. The convolutions hold 93,248 of those; the rest is the dense head. The flattened feature map was the reason the model was enormous, and averaging it away costs nothing in code.
+- **A generator keeps augmenting after training.** `train_datagen` carries the rotations and flips, and `model.evaluate(train_data)` draws from that same generator, so the reported training accuracy is measured on freshly augmented batches rather than on the files themselves. That is a real quantity, but it is not the per-epoch training column, and the 0.9305 against 0.9168 gap is that difference rather than an improvement.
+- **The callback optimises loss, not the metric I care about.** Validation accuracy was best at epoch 14, validation loss at epoch 15, so the model that got saved is not the one that scored highest. `monitor='val_accuracy'` would have saved a different checkpoint. Choosing the monitored quantity is a decision, not a default.
+- **`validation_split` on an already split dataset quietly throws data away.** The dataset ships with train, validation and test folders; adding `validation_split=0.2` on top left 12,000 training images and 600 validation images in use. Nothing in the output says "you are training on 80% of your data" loudly enough to notice. Read the `Found N images` lines.
+- **Class order is a hidden contract.** `flow_from_directory` assigns indices alphabetically and `app.py` hardcodes the 15 names in that same order. If the folders and that list ever disagree, the app keeps working and returns confidently wrong labels with no error. The comment in `app.py` exists for that reason.
+- **Stopping at accuracy leaves you unable to say what went wrong.** Overall accuracy is the only number this notebook produces, so a class that is systematically confused with its neighbour is invisible. The confusion matrix is a few lines of code and it is the difference between a score and an understanding.
 
 ## Next steps
 
-- Evaluate on the 3,000-image test set and commit the confusion matrix and classification report. That is the first missing piece, and it decides whether the 96.3% is real.
-- Drop `validation_split` and use the dataset's own train and validation folders, so all 18,000 labelled images are used.
-- Replace `Flatten` + `Dense(512)` with `GlobalAveragePooling2D`, which cuts the parameter count by roughly 44M and should cost little accuracy.
-- Fine-tune a pretrained backbone (MobileNetV3 or EfficientNetB0) and put it next to this CNN as a baseline comparison, the same way the spam project compares its from-scratch model with the sklearn one.
+- Evaluate on the 3,000-image test set and commit the classification report and confusion matrix, using the snippet in Evaluation. That is the first missing piece, and it decides whether 93.83% holds up.
+- Drop `validation_split` and use the dataset's own train and validation folders, so all 18,000 labelled images are used. That is the cheapest accuracy available here.
+- Change the callback to `monitor='val_accuracy'`, or evaluate both checkpoints, so the saved model is the one with the best accuracy rather than the best loss.
+- Fine-tune a pretrained backbone (MobileNetV3 or EfficientNetB0) and put it next to this CNN as a baseline comparison, the same way my spam project compares its from-scratch model with the scikit-learn one.
 - Move the resize-and-rescale step into a shared module imported by both the notebook and the app.
-- Fill in `requirements.txt` with the packages listed above so the repo installs in one command.
-- Add brightness and contrast augmentation, then test on photos taken with a phone rather than the dataset's images.
+- Add `kagglehub` and `matplotlib` to `requirements.txt`, or split it into an app file and a notebook file, so one install covers both.
+- Add brightness and contrast augmentation, then test on photos taken with a phone rather than on the dataset's own images.
