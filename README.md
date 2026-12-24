@@ -2,6 +2,9 @@
 
 A Keras CNN that classifies a photo into one of 15 vegetables, with a Streamlit app on top.
 
+[**Live demo →**](https://vegetable-image-classification.streamlit.app//)
+
+
 ## What it does
 
 `notebook.ipynb` downloads the Kaggle Vegetable Image Dataset, counts and plots the class distribution across the three splits, builds the image generators, defines and trains a small CNN, evaluates it, plots the accuracy and loss curves, and saves the trained model to `weights/vegetable_cnn.keras`.
