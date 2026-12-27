@@ -1,6 +1,9 @@
 streamlit
 tensorflow-cpu
+keras
 numpy
 pandas
+matplotlib
+seaborn
 Pillow
 scikit-learn
