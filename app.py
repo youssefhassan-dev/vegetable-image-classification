@@ -32,7 +32,7 @@ CLASS_NAMES = [
     "Tomato",
 ]
 
-MODEL_PATH = Path(__file__).resolve().parent / "weights" / "vegetable_cnn.keras"
+MODEL_PATH = Path(__file__).resolve().parent / "weights" / "vegetable_cnn_base.keras"
 
 
 @st.cache_resource
